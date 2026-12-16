@@ -1,0 +1,17 @@
+// Holt declarative project manifest (`example-synthez`, standalone example)
+{
+  "name": "example-synthez",
+  "id": "dev.verx.example.synthez",
+  "title": "Synthez",
+  "version": "0.1.0",
+  "entry": "main.mbt",
+  "output": "example-synthez-main",
+  "platforms": [
+    "macos",
+    "ios"
+  ],
+  "window": [
+    1100,
+    640
+  ]
+}

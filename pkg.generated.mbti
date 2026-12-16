@@ -1,0 +1,193 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/example-synthez"
+
+import {
+  "opraying/ui/Ui",
+  "opraying/webaudio/WebAudio",
+}
+
+// Values
+pub const MAX_BAR_PX : Double = 48.0
+
+pub const MIN_BAR_PX : Double = 4.0
+
+pub fn app() -> @Ui.ViewNode[Unit, @Ui.NoEnv]
+
+pub fn black_glass_song() -> Song
+
+pub fn clamp_scroll(Double, Int32, Double, Double) -> Double
+
+pub fn content_width(Int32, Double) -> Double
+
+pub fn cutoff_hz(Double) -> Double
+
+pub fn hit_bar(Double, ViewportState) -> Double
+
+pub fn hit_step(Double, ViewportState) -> Int32
+
+pub fn initial_synthez_model() -> SynthezModel
+
+pub fn key_label(ScaleKey) -> String
+
+pub fn max_scroll(Int32, Double, Double) -> Double
+
+pub fn midi_hz(Int32) -> Double
+
+pub fn notes_at(Song, Int32, Array[Int32], Int32?) -> Array[Sounding]
+
+pub fn render_step_offline_peak(Song, Int32, frames? : Int32) -> Double raise @WebAudio.AudioError
+
+pub fn resize_viewport(ViewportState, Double, Int32) -> ViewportState
+
+pub fn scroll_by(ViewportState, Double, Int32) -> ViewportState
+
+pub fn seconds_per_step(Song) -> Double
+
+pub fn section_at_step(Song, Int32) -> Int32
+
+pub fn section_starts(Song) -> Array[Int32]
+
+pub fn song_steps(Song) -> Int32
+
+pub fn synthez_comp() -> @Ui.UiComp[Unit, SynthezModel, SynthezMsg, @Ui.NoEnv]
+
+pub fn update_synthez(@Ui.UpdateCtx[Unit, SynthezModel, SynthezMsg, @Ui.NoEnv], SynthezMsg) -> @Ui.UpdateStep[SynthezModel, SynthezMsg, @Ui.NoEnv]
+
+pub fn view_synthez(SynthezModel) -> @Ui.ViewNode[SynthezMsg, @Ui.NoEnv]
+
+pub fn wrap_index(Int32, Int32) -> Int32
+
+pub fn zoom_at(ViewportState, Double, Double, Int32) -> ViewportState
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct ScaleKey {
+  root : Int32
+  scale : String
+}
+
+pub(all) struct Song {
+  title : String
+  bpm : Double
+  sections : Array[SongSection]
+  tracks : Array[SongTrack]
+  instruments : Array[SongInstrument]
+}
+
+pub(all) struct SongClip {
+  pattern : Int32
+  start : Int32
+  len : Int32
+  offset : Int32
+}
+
+pub(all) struct SongInstrument {
+  name : String
+  osc : Array[SongOsc]
+  volume : Double
+  filter_type : String
+  cutoff : Double
+  resonance : Double
+  attack : Double
+  decay : Double
+  sustain : Double
+  release : Double
+}
+
+pub(all) struct SongNote {
+  deg : Int32
+  len : Int32
+  vel : Double
+  acc : Int32
+}
+
+pub(all) struct SongOsc {
+  wave : String
+  pitch : Int32
+  level : Double
+}
+
+pub(all) struct SongPattern {
+  steps : Array[Array[SongNote]]
+}
+
+pub(all) struct SongSection {
+  name : String
+  bars : Int32
+  chords : Array[Int32]
+  key : ScaleKey
+}
+
+pub(all) struct SongTrack {
+  name : String
+  kind : String
+  instrument : Int32
+  kit : Array[Int32]
+  patterns : Array[SongPattern]
+  clips : Array[SongClip]
+}
+
+pub(all) struct Sounding {
+  track : Int32
+  instrument : Int32
+  midi : Int32
+  vel : Double
+  len : Int32
+}
+
+pub struct SynthTransport {
+  song : Song
+  ctx : @WebAudio.AudioContext
+  master : @WebAudio.GainNode
+  compressor : @WebAudio.DynamicsCompressorNode
+  analyser : @WebAudio.AnalyserNode
+  analyser_buf : FixedArray[Float]
+  mut playing : Bool
+  mut playhead : Double
+  mut scheduled_step : Int32
+  mut triggered_notes : Int32
+}
+pub fn SynthTransport::audition(Self, Int32, midi? : Int32) -> Unit
+pub fn SynthTransport::close(Self) -> Unit
+pub fn SynthTransport::new(Song, ctx? : @WebAudio.AudioContext) -> Self raise @WebAudio.AudioError
+pub fn SynthTransport::pump(Self, Double, Array[Int32], Int32?) -> Array[Sounding]
+pub fn SynthTransport::render_peak(Self, Int32) -> Double
+pub fn SynthTransport::seek(Self, Double) -> Unit
+pub fn SynthTransport::toggle(Self) -> Bool
+pub fn SynthTransport::trigger_note(Self, Int32, Int32, Double, Double) -> Unit
+
+pub(all) struct SynthezModel {
+  song : Song
+  playing : Bool
+  step : Int32
+  muted : Array[Int32]
+  solo : Int32?
+  selected_inst : Int32
+  page : Int32
+  viewport : ViewportState
+  last_notes : Int32
+}
+
+pub(all) enum SynthezMsg {
+  TogglePlay
+  StepAdvance
+  ToggleMute(Int32)
+  ToggleSolo(Int32)
+  SelectInstrument(Int32)
+  SetPage(Int32)
+  SeekSection(Int32)
+  AuditionNote(Int32)
+  ZoomTimeline(Double)
+}
+
+pub(all) struct ViewportState {
+  bar_px : Double
+  scroll_x : Double
+  viewport_width : Double
+}
+
+// Type aliases
+
+// Traits
