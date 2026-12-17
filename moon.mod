@@ -17,4 +17,5 @@ description = "MoonBit synthesizer: song engine, transport, viewport and WebAudi
 import {
   "opraying/verx@0.12.1",
   "opraying/caps@0.4.2",
+  "opraying/webaudio@0.5.14",
 }

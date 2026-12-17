@@ -1,6 +1,6 @@
 ///|
 /// Pure-MoonBit W3C Web Audio 1.1 polyphonic synth transport (`opraying/webaudio/WebAudio`).
-/// Runs identically on `native` (live OS audio via `@caps_bundle.new_audio_context`)
+/// Runs identically on `native` (headless unless the host passes a device-backed `ctx`)
 /// and `js` (direct browser `window.AudioContext` pass-through via `@WebAudioBrowser`).
 
 ///|
@@ -65,7 +65,9 @@ pub fn SynthTransport::new(
 ) -> SynthTransport raise @WebAudio.AudioError {
   let c = match ctx {
     Some(existing) => existing
-    None => @caps_bundle.new_audio_context(sample_rate=48000.0, channels=2)
+    // Headless software backend unless the host hands in an OS/browser-backed
+    // context (caps no longer exposes a process-wide AudioContext factory).
+    None => @WebAudio.AudioContext::new(sample_rate=48000.0, channels=2)
   }
   let master = c.create_gain()
   master.gain().set_value(0.85)
