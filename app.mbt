@@ -113,181 +113,171 @@ let synthez_msg_key : @view.SlotKey[SynthezMsg] = @view.SlotKey::new()
 pub fn view_synthez(
   model : SynthezModel,
 ) -> @view.ViewNode[SynthezMsg, @view.NoEnv] {
-  @components.with_kit_ctx(content_key=synthez_msg_key, fn(ctx) {
-    let pal = @theme.resolve_palette(Synth, Dark)
-    let sec_idx = section_at_step(model.song, model.step)
-    let cur_sec = model.song.sections[sec_idx]
+  let pal = @theme.resolve_palette(Synth, Dark)
+  let sec_idx = section_at_step(model.song, model.step)
+  let cur_sec = model.song.sections[sec_idx]
 
-    let sec_chips : Array[@view.ViewNode[SynthezMsg, @view.NoEnv]] = []
-    for i = 0; i < model.song.sections.length(); i = i + 1 {
-      let idx = i
-      let s = model.song.sections[idx]
-      let sel = idx == sec_idx
-      sec_chips.push(
-        @components.button(
-          ctx,
-          s.name,
-          size="sm",
-          variant=if sel { "primary" } else { "secondary" },
-          on_press_msg=SeekSection(idx),
-          msg_key=synthez_msg_key,
-          testid="sec-" + s.name,
+  let sec_chips : Array[@view.ViewNode[SynthezMsg, @view.NoEnv]] = []
+  for i = 0; i < model.song.sections.length(); i = i + 1 {
+    let idx = i
+    let s = model.song.sections[idx]
+    let sel = idx == sec_idx
+    sec_chips.push(
+      @components.button(
+        s.name,
+        size="sm",
+        variant=if sel { "primary" } else { "secondary" },
+        on_press_msg=SeekSection(idx),
+        msg_key=synthez_msg_key,
+        testid="sec-" + s.name,
+      ),
+    )
+  }
+
+  let body_rows : Array[@view.ViewNode[SynthezMsg, @view.NoEnv]] = []
+  if model.page == 0 {
+    for t_idx = 0; t_idx < model.song.tracks.length(); t_idx = t_idx + 1 {
+      let ti = t_idx
+      let trk = model.song.tracks[ti]
+      let is_muted = model.muted.contains(ti)
+      let is_solo = model.solo == Some(ti)
+      body_rows.push(
+        @view.hstack(
+          testid="track-row-\{ti}",
+          class="h-8 w-full px-3 rounded items-center justify-between bg-slate-900",
+          [
+            @view.hstack(class="items-center gap-2", [
+              @components.badge(label=trk.kind, tone="info"),
+              @view.label(trk.name, class="text-xs font-semibold text-white"),
+            ]),
+            @view.hstack(class="gap-1", [
+              @components.button(
+                "M",
+                size="sm",
+                variant=if is_muted { "primary" } else { "secondary" },
+                on_press_msg=ToggleMute(ti),
+                msg_key=synthez_msg_key,
+                testid="mute-\{ti}",
+              ),
+              @components.button(
+                "S",
+                size="sm",
+                variant=if is_solo { "primary" } else { "secondary" },
+                on_press_msg=ToggleSolo(ti),
+                msg_key=synthez_msg_key,
+                testid="solo-\{ti}",
+              ),
+            ]),
+          ],
         ),
       )
     }
-
-    let body_rows : Array[@view.ViewNode[SynthezMsg, @view.NoEnv]] = []
-    if model.page == 0 {
-      for t_idx = 0; t_idx < model.song.tracks.length(); t_idx = t_idx + 1 {
-        let ti = t_idx
-        let trk = model.song.tracks[ti]
-        let is_muted = model.muted.contains(ti)
-        let is_solo = model.solo == Some(ti)
-        body_rows.push(
-          @view.hstack(
-            testid="track-row-\{ti}",
-            class="h-8 w-full px-3 rounded items-center justify-between bg-slate-900",
-            [
-              @view.hstack(class="items-center gap-2", [
-                @components.badge(ctx, label=trk.kind, tone="info"),
-                @view.label(trk.name, class="text-xs font-semibold text-white"),
-              ]),
-              @view.hstack(class="gap-1", [
-                @components.button(
-                  ctx,
-                  "M",
-                  size="sm",
-                  variant=if is_muted { "primary" } else { "secondary" },
-                  on_press_msg=ToggleMute(ti),
-                  msg_key=synthez_msg_key,
-                  testid="mute-\{ti}",
-                ),
-                @components.button(
-                  ctx,
-                  "S",
-                  size="sm",
-                  variant=if is_solo { "primary" } else { "secondary" },
-                  on_press_msg=ToggleSolo(ti),
-                  msg_key=synthez_msg_key,
-                  testid="solo-\{ti}",
-                ),
-              ]),
-            ],
-          ),
-        )
-      }
-    } else {
-      for i = 0; i < model.song.instruments.length(); i = i + 1 {
-        let idx = i
-        let inst = model.song.instruments[idx]
-        body_rows.push(
-          @view.row_button(
-            testid="inst-\{idx}",
-            class="p-2 rounded bg-slate-900 flex-row items-center justify-between",
-            on_press=SelectInstrument(idx),
-            [
-              @view.label(inst.name, class="text-xs font-bold text-white"),
-              @view.label(
-                "\{inst.filter_type} · cutoff=\{inst.cutoff} res=\{inst.resonance}",
-                class="text-xs text-slate-400",
-              ),
-            ],
-          ),
-        )
-      }
-    }
-
-    let panel_bg = "bg-[\{@components.hex6(pal.panel)}]"
-    @view.vstack(
-      testid="synthez-root",
-      class="w-full h-full flex-col bg-[\{@components.hex6(pal.canvas)}]",
-      [
-        @view.hstack(
-          class="h-10 w-full px-3 items-center justify-between \{panel_bg}",
+  } else {
+    for i = 0; i < model.song.instruments.length(); i = i + 1 {
+      let idx = i
+      let inst = model.song.instruments[idx]
+      body_rows.push(
+        @view.row_button(
+          testid="inst-\{idx}",
+          class="p-2 rounded bg-slate-900 flex-row items-center justify-between",
+          on_press=SelectInstrument(idx),
           [
+            @view.label(inst.name, class="text-xs font-bold text-white"),
             @view.label(
-              "Synthez · \{model.song.title}",
-              class="text-xs font-bold text-white",
-              testid="synthez-title",
-            ),
-            @view.label(
-              "\{model.song.bpm} BPM · \{key_label(cur_sec.key)} · \{format_clock(model.song, model.step)}",
-              class="text-xs text-slate-300",
-              testid="synthez-clock",
-            ),
-            @view.hstack(class="gap-1", [
-              @components.button(
-                ctx,
-                "Arrange",
-                size="sm",
-                variant=if model.page == 0 { "primary" } else { "secondary" },
-                on_press_msg=SetPage(0),
-                msg_key=synthez_msg_key,
-                testid="tab-arrange",
-              ),
-              @components.button(
-                ctx,
-                "Instruments",
-                size="sm",
-                variant=if model.page == 1 { "primary" } else { "secondary" },
-                on_press_msg=SetPage(1),
-                msg_key=synthez_msg_key,
-                testid="tab-insts",
-              ),
-            ]),
-          ],
-        ),
-        @view.hstack(
-          class="w-full px-3 py-1 gap-1 flex-wrap bg-[\{@components.hex6(pal.surface)}]",
-          sec_chips,
-        ),
-        @view.scroll(class="flex-1 w-full p-3 gap-2", body_rows),
-        @view.hstack(
-          class="h-9 w-full px-3 items-center justify-between \{panel_bg}",
-          [
-            @view.hstack(class="gap-2", [
-              @components.button(
-                ctx,
-                if model.playing {
-                  "Pause"
-                } else {
-                  "Play"
-                },
-                size="sm",
-                variant="primary",
-                on_press_msg=TogglePlay,
-                msg_key=synthez_msg_key,
-                testid="btn-play",
-              ),
-              @components.button(
-                ctx,
-                "Step +1",
-                size="sm",
-                variant="secondary",
-                on_press_msg=StepAdvance,
-                msg_key=synthez_msg_key,
-                testid="btn-step",
-              ),
-              @components.button(
-                ctx,
-                "Audition",
-                size="sm",
-                variant="secondary",
-                on_press_msg=AuditionNote(60),
-                msg_key=synthez_msg_key,
-                testid="btn-audition",
-              ),
-            ]),
-            @view.label(
-              "step=\{model.step} hits=\{model.last_notes}",
+              "\{inst.filter_type} · cutoff=\{inst.cutoff} res=\{inst.resonance}",
               class="text-xs text-slate-400",
-              testid="synthez-status",
             ),
           ],
         ),
-      ],
-    )
-  })
+      )
+    }
+  }
+
+  let panel_bg = "bg-[\{@components.hex6(pal.panel)}]"
+  @view.vstack(
+    testid="synthez-root",
+    class="w-full h-full flex-col bg-[\{@components.hex6(pal.canvas)}]",
+    [
+      @view.hstack(
+        class="h-10 w-full px-3 items-center justify-between \{panel_bg}",
+        [
+          @view.label(
+            "Synthez · \{model.song.title}",
+            class="text-xs font-bold text-white",
+            testid="synthez-title",
+          ),
+          @view.label(
+            "\{model.song.bpm} BPM · \{key_label(cur_sec.key)} · \{format_clock(model.song, model.step)}",
+            class="text-xs text-slate-300",
+            testid="synthez-clock",
+          ),
+          @view.hstack(class="gap-1", [
+            @components.button(
+              "Arrange",
+              size="sm",
+              variant=if model.page == 0 { "primary" } else { "secondary" },
+              on_press_msg=SetPage(0),
+              msg_key=synthez_msg_key,
+              testid="tab-arrange",
+            ),
+            @components.button(
+              "Instruments",
+              size="sm",
+              variant=if model.page == 1 { "primary" } else { "secondary" },
+              on_press_msg=SetPage(1),
+              msg_key=synthez_msg_key,
+              testid="tab-insts",
+            ),
+          ]),
+        ],
+      ),
+      @view.hstack(
+        class="w-full px-3 py-1 gap-1 flex-wrap bg-[\{@components.hex6(pal.surface)}]",
+        sec_chips,
+      ),
+      @view.scroll(class="flex-1 w-full p-3 gap-2", body_rows),
+      @view.hstack(
+        class="h-9 w-full px-3 items-center justify-between \{panel_bg}",
+        [
+          @view.hstack(class="gap-2", [
+            @components.button(
+              if model.playing {
+                "Pause"
+              } else {
+                "Play"
+              },
+              size="sm",
+              variant="primary",
+              on_press_msg=TogglePlay,
+              msg_key=synthez_msg_key,
+              testid="btn-play",
+            ),
+            @components.button(
+              "Step +1",
+              size="sm",
+              variant="secondary",
+              on_press_msg=StepAdvance,
+              msg_key=synthez_msg_key,
+              testid="btn-step",
+            ),
+            @components.button(
+              "Audition",
+              size="sm",
+              variant="secondary",
+              on_press_msg=AuditionNote(60),
+              msg_key=synthez_msg_key,
+              testid="btn-audition",
+            ),
+          ]),
+          @view.label(
+            "step=\{model.step} hits=\{model.last_notes}",
+            class="text-xs text-slate-400",
+            testid="synthez-status",
+          ),
+        ],
+      ),
+    ],
+  )
 }
 
 ///|
