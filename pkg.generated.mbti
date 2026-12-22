@@ -53,7 +53,7 @@ pub fn synthez_comp() -> @Ui.UiComp[Unit, SynthezModel, SynthezMsg, @Ui.NoEnv]
 
 pub fn update_synthez(@Ui.UpdateCtx[Unit, SynthezModel, SynthezMsg, @Ui.NoEnv], SynthezMsg) -> @Ui.UpdateStep[SynthezModel, SynthezMsg, @Ui.NoEnv]
 
-pub fn view_synthez(SynthezModel) -> @Ui.ViewNode[SynthezMsg, @Ui.NoEnv]
+pub fn view_synthez(SynthezModel, (SynthezMsg) -> Unit) -> @Ui.ViewNode[SynthezMsg, @Ui.NoEnv]
 
 pub fn wrap_index(Int32, Int32) -> Int32
 

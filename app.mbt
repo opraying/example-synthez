@@ -107,11 +107,11 @@ pub fn update_synthez(
 ///|
 
 ///|
-let synthez_msg_key : @view.SlotKey[SynthezMsg] = @view.SlotKey::new()
 
 ///|
 pub fn view_synthez(
   model : SynthezModel,
+  dispatch : (SynthezMsg) -> Unit,
 ) -> @view.ViewNode[SynthezMsg, @view.NoEnv] {
   let pal = @theme.resolve_palette(Synth, Dark)
   let sec_idx = section_at_step(model.song, model.step)
@@ -127,8 +127,7 @@ pub fn view_synthez(
         s.name,
         size="sm",
         variant=if sel { "primary" } else { "secondary" },
-        on_press_msg=SeekSection(idx),
-        msg_key=synthez_msg_key,
+        on_press=fn(_) { dispatch(SeekSection(idx)) },
         testid="sec-" + s.name,
       ),
     )
@@ -155,16 +154,14 @@ pub fn view_synthez(
                 "M",
                 size="sm",
                 variant=if is_muted { "primary" } else { "secondary" },
-                on_press_msg=ToggleMute(ti),
-                msg_key=synthez_msg_key,
+                on_press=fn(_) { dispatch(ToggleMute(ti)) },
                 testid="mute-\{ti}",
               ),
               @components.button(
                 "S",
                 size="sm",
                 variant=if is_solo { "primary" } else { "secondary" },
-                on_press_msg=ToggleSolo(ti),
-                msg_key=synthez_msg_key,
+                on_press=fn(_) { dispatch(ToggleSolo(ti)) },
                 testid="solo-\{ti}",
               ),
             ]),
@@ -216,16 +213,14 @@ pub fn view_synthez(
               "Arrange",
               size="sm",
               variant=if model.page == 0 { "primary" } else { "secondary" },
-              on_press_msg=SetPage(0),
-              msg_key=synthez_msg_key,
+              on_press=fn(_) { dispatch(SetPage(0)) },
               testid="tab-arrange",
             ),
             @components.button(
               "Instruments",
               size="sm",
               variant=if model.page == 1 { "primary" } else { "secondary" },
-              on_press_msg=SetPage(1),
-              msg_key=synthez_msg_key,
+              on_press=fn(_) { dispatch(SetPage(1)) },
               testid="tab-insts",
             ),
           ]),
@@ -248,24 +243,21 @@ pub fn view_synthez(
               },
               size="sm",
               variant="primary",
-              on_press_msg=TogglePlay,
-              msg_key=synthez_msg_key,
+              on_press=fn(_) { dispatch(TogglePlay) },
               testid="btn-play",
             ),
             @components.button(
               "Step +1",
               size="sm",
               variant="secondary",
-              on_press_msg=StepAdvance,
-              msg_key=synthez_msg_key,
+              on_press=fn(_) { dispatch(StepAdvance) },
               testid="btn-step",
             ),
             @components.button(
               "Audition",
               size="sm",
               variant="secondary",
-              on_press_msg=AuditionNote(60),
-              msg_key=synthez_msg_key,
+              on_press=fn(_) { dispatch(AuditionNote(60)) },
               testid="btn-audition",
             ),
           ]),
@@ -287,12 +279,27 @@ pub fn synthez_comp() -> @effect_ui.UiComp[
   SynthezMsg,
   @effect_ui.NoEnv,
 ] {
+  let dispatch_ref : Ref[((SynthezMsg) -> Unit)?] = { val: None, }
+  let dispatch : (SynthezMsg) -> Unit = fn(msg) {
+    match dispatch_ref.val {
+      Some(d) => d(msg)
+      None => ()
+    }
+  }
   @effect_ui.unit_component(
     "Synthez",
     shares=[@components.app_kit_env_share()],
     init=fn(ctx) { ctx.set(initial_synthez_model()) },
     update=update_synthez,
-    view=fn(_ctx, model) { view_synthez(model) },
+    view=fn(_ctx, model) { view_synthez(model, dispatch) },
+    subscriptions=fn(_model) {
+      [
+        @effect_ui.sub_sync("synthez-dispatch", fn(d) {
+          dispatch_ref.val = Some(d)
+          fn() { dispatch_ref.val = None }
+        }),
+      ]
+    },
   )
 }
 
@@ -305,6 +312,13 @@ pub fn app() -> @view.ViewNode[Unit, @view.NoEnv] {
   match transport {
     Some(tr) => tr.seek(init_m.step.to_double())
     None => ()
+  }
+  let dispatch_ref : Ref[((SynthezMsg) -> Unit)?] = { val: None, }
+  let dispatch : (SynthezMsg) -> Unit = fn(msg) {
+    match dispatch_ref.val {
+      Some(d) => d(msg)
+      None => ()
+    }
   }
   let live_comp : @effect_ui.UiComp[
     Unit,
@@ -356,7 +370,15 @@ pub fn app() -> @view.ViewNode[Unit, @view.NoEnv] {
       }
       step
     },
-    view=fn(_ctx, model) { view_synthez(model) },
+    view=fn(_ctx, model) { view_synthez(model, dispatch) },
+    subscriptions=fn(_model) {
+      [
+        @effect_ui.sub_sync("synthez-live-dispatch", fn(d) {
+          dispatch_ref.val = Some(d)
+          fn() { dispatch_ref.val = None }
+        }),
+      ]
+    },
   )
   @effect_ui.ViewCtx::make(()).child(live_comp, ())
 }
